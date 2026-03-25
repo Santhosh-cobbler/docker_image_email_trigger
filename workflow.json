@@ -1,0 +1,224 @@
+{
+  "name": "FlowTrace",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b71b311b-ee27-4fb6-89fe-b1434ce7fea6",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "events",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sno",
+              "keyValue": "16"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "9f1fdbdb-afb5-4543-bf8e-232521e67980",
+      "name": "Get a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "bVMc66Wbip7dKGSe",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=generate a email to the user {{ $json.email }} so the user is sign-off in the {{ $json.step_name }} follow up then to sign in the website",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        688,
+        0
+      ],
+      "id": "87b2fcfc-e0d4-4cdf-95a1-ca1deaf212b3",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "openrouter/free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        688,
+        176
+      ],
+      "id": "353dd0e4-faf8-4cb0-874b-a07c26df3366",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "SX5WfYMZIWReMUpc",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ac65b145-cce4-4b42-ade1-abde00b85c0a",
+              "name": "email",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "8887ef49-38a1-4a4a-80e5-c753444a7649",
+              "name": "step_name",
+              "value": "={{ $json.step }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        432,
+        0
+      ],
+      "id": "75f2ecbd-37cb-4fe1-adad-1bd7223bcc4f",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputText = $json.text;\n\n// Split by first newline after \"Subject:\"\nconst lines = inputText.split('\\n');\n\n// Extract subject (first line)\nlet subject = lines[0].replace('Subject:', '').trim();\n\n// Extract message (rest of the content)\nlet message = lines.slice(1).join('\\n').trim();\n\nreturn [\n  {\n    subject,\n    message\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "de590abb-52d8-4e76-8790-8031bd490cf8",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get a row').item.json.email }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1280,
+        0
+      ],
+      "id": "b789a3fb-9720-42a4-95f5-9c7eb84b302f",
+      "name": "Send a message",
+      "webhookId": "23b800db-75af-4eff-842f-ba35ab3defd9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "RPbXVcT7vdWzewbf",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "fcccd138-d101-43fa-a7df-5b752ea40790",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e9ed8096ac1ce081526ff712cff0f666e6fbb7b997036fedd20eec71852ccad2"
+  },
+  "id": "pbAPl0TcmtnFmm1N",
+  "tags": []
+}
